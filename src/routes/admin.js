@@ -1,0 +1,8 @@
+import {Router} from 'express';import {User,Tuition,Payment} from '../models.js';import {verifyToken,verifyAdmin} from '../middleware.js';const router=Router();
+router.get('/stats',verifyToken,verifyAdmin,async(q,r)=>{const [users,tutors,pending,approved,p]=await Promise.all([User.countDocuments(),User.countDocuments({role:'tutor'}),Tuition.countDocuments({approvalStatus:'pending'}),Tuition.countDocuments({approvalStatus:'approved'}),Payment.aggregate([{$match:{paymentStatus:'paid'}},{$group:{_id:null,total:{$sum:'$amount'}}}])]);r.json({users,tutors,pending,approved,revenue:p[0]?.total||0})});
+router.get('/users',verifyToken,verifyAdmin,async(q,r)=>r.json(await User.find().select('-password').sort({createdAt:-1})));
+router.patch('/users/:id/role',verifyToken,verifyAdmin,async(q,r)=>{if(!['student','tutor','admin'].includes(q.body.role))return r.status(400).json({message:'Invalid role'});r.json(await User.findByIdAndUpdate(q.params.id,{role:q.body.role},{new:true}).select('-password'))});
+router.get('/tuitions',verifyToken,verifyAdmin,async(q,r)=>r.json(await Tuition.find().sort({createdAt:-1})));
+router.patch('/tuitions/:id/review',verifyToken,verifyAdmin,async(q,r)=>{if(!['approved','rejected'].includes(q.body.approvalStatus))return r.status(400).json({message:'Invalid status'});r.json(await Tuition.findByIdAndUpdate(q.params.id,{approvalStatus:q.body.approvalStatus},{new:true}))});
+router.get('/payments',verifyToken,verifyAdmin,async(q,r)=>r.json(await Payment.find().sort({paidAt:-1})));
+export default router;
