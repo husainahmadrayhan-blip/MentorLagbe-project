@@ -1,0 +1,7 @@
+import {Router} from 'express';import {Tuition,Application} from '../models.js';import {verifyToken,verifyTutor} from '../middleware.js';const router=Router();
+router.get('/tuitions',verifyToken,verifyTutor,async(q,r)=>r.json(await Tuition.find({tutorEmail:q.user.email}).sort({createdAt:-1})));
+router.get('/applicants',verifyToken,verifyTutor,async(q,r)=>r.json(await Application.find({tutorEmail:q.user.email}).sort({appliedAt:-1})));
+router.patch('/applications/:id',verifyToken,verifyTutor,async(q,r)=>{if(!['accepted','rejected'].includes(q.body.status))return r.status(400).json({message:'Invalid status'});const a=await Application.findOneAndUpdate({_id:q.params.id,tutorEmail:q.user.email},{status:q.body.status},{new:true});a?r.json(a):r.status(404).json({message:'Not found'})});
+router.patch('/tuitions/:id',verifyToken,verifyTutor,async(q,r)=>{const t=await Tuition.findOneAndUpdate({_id:q.params.id,tutorEmail:q.user.email},q.body,{new:true});t?r.json(t):r.status(404).json({message:'Not found'})});
+router.delete('/tuitions/:id',verifyToken,verifyTutor,async(q,r)=>{const t=await Tuition.findOneAndDelete({_id:q.params.id,tutorEmail:q.user.email});t?r.json({ok:true}):r.status(404).json({message:'Not found'})});
+export default router;
