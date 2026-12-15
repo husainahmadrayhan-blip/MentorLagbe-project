@@ -3,21 +3,41 @@
 Express and MongoDB API for the MentorLagbe Smart Tuition & Mentorship Platform.
 
 - **Live API URL:** Not deployed yet.
-- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth session exchange, Stripe Checkout, ImgBB.
-- **Collections:** users, tuitions, applications, payments (BetterAuth Mongo adapter also persists auth records).
-- **Admin email:** `ADMIN_EMAIL` in `.env` (default `admin@mentorlagbe.local`).
-- **Admin password:** set your own `ADMIN_PASSWORD` before seeding; never commit it.
+- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth, Stripe Checkout, ImgBB.
+- **Required MongoDB collections:** exactly four — users, tuitions, applications, payments.
+- **Authentication storage:** BetterAuth user and credential-account records, sessions, verification data, and rate-limit counters are stored within the users collection. They do not create separate MongoDB collections.
+- **User document marker:** platform user records use recordType: user; BetterAuth credential and KV records use separate internal record markers.
+- **Admin email:** ADMIN_EMAIL in server/.env (default admin@mentorlagbe.local).
+- **Admin password:** configured locally using ADMIN_PASSWORD and never committed to Git.
 
 ## Run
-Copy `.env.example` to `.env`; set MongoDB URI, JWT secret, internal auth secret, Stripe and ImgBB credentials. Run `npm install`, then `npm run seed`, then `npm run dev`.
 
-## Routes
-- `/api/auth`: sign-up, sign-in, BetterAuth JWT exchange
-- `/api/tuitions`: browse, details, tutor post
-- `/api/applications`, `/api/student`, `/api/reviews`
-- `/api/tutor`: own listings and applicants
-- `/api/admin`: stats, users, approval and payments
-- `/api/payments`: recurring Stripe Checkout and session verification
-- `/api/profile`, `/api/upload/image`, `/api/dashboard/me`
+Copy .env.example to .env and set MongoDB URI, JWT secret, internal auth secret, Stripe and ImgBB credentials. Run npm install, then npm run seed to create the sample tuition records. Run the client npm run seed:admin command to create the BetterAuth admin identity. Start the API with npm run dev.
 
-Main packages: `express`, `mongoose`, `mongodb`, `better-auth` (client), `jsonwebtoken`, `bcryptjs`, `stripe`, `cors`, `dotenv`.
+## Four-collection migration
+
+Before applying the migration, make a backup of the database. The migration script defaults to a dry run:
+
+```bash
+npm run migrate:four-collections:check
+```
+
+Apply only after reviewing the counts and ensuring that no email-verification process is pending:
+
+```bash
+npm run migrate:four-collections
+```
+
+The script creates a local backup outside the repository, merges existing BetterAuth users and credentials into users, invalidates existing sessions (users sign in again), and removes the four legacy auth collections. It does not drop tuition, application, payment, or unknown collections.
+
+## API routes
+
+- /api/auth: sign-up, sign-in, BetterAuth JWT exchange
+- /api/tuitions: browse, details, tutor post
+- /api/applications, /api/student, /api/reviews
+- /api/tutor: own listings and applicants
+- /api/admin: stats, users, approval and payments
+- /api/payments: Stripe Checkout and session verification
+- /api/profile, /api/upload/image, /api/dashboard/me
+
+Main packages: express, mongoose, mongodb, better-auth (client), jsonwebtoken, bcryptjs, stripe, cors, dotenv.

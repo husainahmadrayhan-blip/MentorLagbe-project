@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "seed": "node src/seed.js"
+    "seed": "node src/seed.js",
+    "migrate:four-collections:check": "node src/migrate-four-collections.js",
+    "migrate:four-collections": "node src/migrate-four-collections.js --apply"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
