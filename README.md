@@ -35,10 +35,11 @@ Current supported events:
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
+- `invoice.paid`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-Successful Checkout events create or update the corresponding payment row and activate the user's Pro plan. Subscription update/cancellation events synchronize the Pro/free plan. The session verification route remains available as a fallback.
+Successful Checkout events activate the user's Pro plan and create/update the initial payment row. `invoice.paid` records the initial and recurring subscription invoices without duplicating a Checkout payment. Subscription update/cancellation events synchronize the Pro/free plan. The session verification route remains available as a fallback.
 
 ## Run locally
 
@@ -50,7 +51,7 @@ npm run seed
 npm run dev
 ```
 
-In the client directory, run `npm run seed:admin` and `npm run seed:tutor` to provision evaluator accounts. The demo Tutor uses `tutor1@mentorlagbe.local), which is linked to the corresponding seeded tuition listings. Demo passwords are managed through private local environment files and must not be committed.
+In the client directory, run `npm run seed:admin` and `npm run seed:tutor` to provision evaluator accounts. The demo Tutor uses `tutor1@mentorlagbe.local`, which is linked to the corresponding seeded tuition listings. Demo passwords are managed through private local environment files and must not be committed.
 
 ## Deploy on Vercel
 
