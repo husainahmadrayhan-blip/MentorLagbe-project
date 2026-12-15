@@ -2,22 +2,60 @@
 
 Express and MongoDB API for the MentorLagbe Smart Tuition & Mentorship Platform.
 
-- **API deployment:** https://mentorlagbe-api-husainahmadrayhan.vercel.app
-- **Runtime status:** Vercel build is ready. The API returns 503 until its environment variables (MongoDB URI and JWT secret) are configured.
-- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth (client auth), Stripe Checkout, ImgBB.
-- **Required MongoDB collections:** exactly four — users, tuitions, applications, payments.
-- **Authentication storage:** BetterAuth user and credential-account records, sessions, verification data, and rate-limit counters are stored within the users collection. They do not create separate MongoDB collections.
-- **User document marker:** platform user records use recordType: user; BetterAuth credential and KV records use separate internal record markers.
-- **Admin email:** ADMIN_EMAIL in server/.env (default admin@mentorlagbe.local).
-- **Admin password:** configured locally using ADMIN_PASSWORD and never committed to Git.
+- **Live website:** https://booknook-client-1wtc.vercel.app
+- **Production API:** https://mentorlagbe-api-husainahmadrayhan.vercel.app
+- **Health check:** https://mentorlagbe-api-husainahmadrayhan.vercel.app/api/health
+- **Runtime status:** Production deployment is READY; the health endpoint returns HTTP 200 when the database connection is available.
+- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth (client auth), Stripe Checkout and Webhooks, ImgBB.
+- **Required MongoDB collections:** exactly four — `users`, `tuitions`, `applications`, and `payments`.
+- **Authentication storage:** BetterAuth user and credential-account records, plus its secondary key-value records, share the `users` collection. They do not create separate MongoDB collections.
+- **Admin email:** `ADMIN_EMAIL` in the private environment (default `admin@mentorlagbe.local`).
+- **Admin password:** configured through `ADMIN_PASSWORD`; never commit the actual password to Git.
+
+## Environment variables
+
+Configure these in the API deployment environment, not in source code:
+
+- `MONGODB_URI`, `JWT_SECRET`, `INTERNAL_AUTH_SECRET`, and `CLIENT_URL`.
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` for Stripe Checkout and signed webhook delivery.
+- `IMGBB_API_KEY` for profile and tuition image upload.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the seeded administrator identity.
+
+The client deployment also needs `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`, `MONGODB_URI`, and the same `INTERNAL_AUTH_SECRET`.
+
+## Stripe Webhook
+
+The production endpoint is:
+
+`https://mentorlagbe-api-husainahmadrayhan.vercel.app/api/payments/webhook`
+
+Configure the endpoint in Stripe Test Mode or Live Mode to match the corresponding API keys. The endpoint verifies the `Stripe-Signature` header against the raw request body before processing events.
+
+Current supported events:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `invoice.paid`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+
+Successful Checkout events activate the user's Pro plan and create/update the initial payment row. `invoice.paid` records the initial and recurring subscription invoices without duplicating a Checkout payment. Subscription update/cancellation events synchronize the Pro/free plan. The session verification route remains available as a fallback.
 
 ## Run locally
 
-Copy .env.example to .env and set MongoDB URI, JWT secret, internal auth secret, Stripe and ImgBB credentials. Run npm install, then npm run seed to create the sample tuition records. Run the client seed:admin command to create the BetterAuth admin identity. Start the API with npm run dev.
+Copy `.env.example` to `.env`, set the MongoDB URI and secrets, then run:
+
+```bash
+npm install
+npm run seed
+npm run dev
+```
+
+In the client directory, run `npm run seed:admin` and `npm run seed:tutor` to provision evaluator accounts. The demo Tutor uses `tutor1@mentorlagbe.local`, which is linked to the corresponding seeded tuition listings. Demo passwords are managed through private local environment files and must not be committed.
 
 ## Deploy on Vercel
 
-The Express app is default-exported from src/index.js for Vercel Functions. The same file retains app.listen for local development. Set MONGODB_URI, JWT_SECRET, INTERNAL_AUTH_SECRET, and CLIENT_URL in the Vercel project. Set CLIENT_URL to the deployed client origin(s), comma separated. Set STRIPE_SECRET_KEY and IMGBB_API_KEY after obtaining real account keys.
+The Express app is default-exported from `src/index.js` for Vercel Functions. The same file retains `app.listen` for local development. Set the environment variables listed above in the Vercel API project. Set `CLIENT_URL` to the deployed client origin(s), comma separated.
 
 ## Four-collection migration
 
@@ -33,16 +71,16 @@ Apply only after reviewing the counts and ensuring that no email-verification pr
 npm run migrate:four-collections
 ```
 
-The script creates a local backup outside the repository, merges existing BetterAuth users and credentials into users, invalidates existing sessions (users sign in again), and removes the four legacy auth collections. It does not drop tuition, application, payment, or unknown collections.
+The script creates a local backup outside the repository, merges existing BetterAuth users and credentials into `users`, invalidates existing sessions (users sign in again), and removes the four legacy auth collections. It does not drop tuition, application, payment, or unknown collections.
 
 ## API routes
 
-- /api/auth: sign-up, sign-in, BetterAuth JWT exchange
-- /api/tuitions: browse, details, tutor post
-- /api/applications, /api/student, /api/reviews
-- /api/tutor: own listings and applicants
-- /api/admin: stats, users, approval and payments
-- /api/payments: Stripe Checkout and session verification
-- /api/profile, /api/upload/image, /api/dashboard/me
+- `/api/auth`: registration, sign-in, and BetterAuth JWT exchange.
+- `/api/tuitions`: public browse/search/filter/pagination/details and Tutor posting.
+- `/api/applications`, `/api/student`, `/api/reviews`: applications, bookmarks, cancellation, reviews.
+- `/api/tutor`: own listings, applicant management, safe listing updates.
+- `/api/admin`: stats, user management, tuition approval, payment records.
+- `/api/payments`: Stripe Checkout, session verification, signed webhook endpoint.
+- `/api/profile`, `/api/upload/image`, `/api/dashboard/me`: profile and image upload.
 
 Main packages: express, mongoose, mongodb, jsonwebtoken, bcryptjs, stripe, cors, dotenv.

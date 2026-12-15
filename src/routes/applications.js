@@ -20,6 +20,16 @@ router.post('/', verifyToken, verifyStudent, async (q, r) => {
       return r.status(409).json({ message: 'Already applied' });
     }
 
+    const studentPhone = String(q.body.studentPhone || '').trim();
+    const preferredSchedule = String(q.body.preferredSchedule || '').trim();
+    const studentNote = String(q.body.studentNote || '').trim().slice(0, 1000);
+
+    if (!studentPhone || !preferredSchedule) {
+      return r.status(400).json({ message: 'Phone and preferred schedule are required' });
+    }
+
+    // Never spread the untrusted request body after verified database fields:
+    // identity, tutor, tuition and status must come from trusted records.
     const application = await Application.create({
       tuitionId: tuition.id,
       tuitionTitle: tuition.title,
@@ -28,7 +38,9 @@ router.post('/', verifyToken, verifyStudent, async (q, r) => {
       tutorEmail: tuition.tutorEmail,
       studentName: user.name,
       studentEmail: user.email,
-      ...q.body,
+      studentPhone,
+      preferredSchedule,
+      studentNote,
       status: 'pending',
     });
     r.status(201).json(application);

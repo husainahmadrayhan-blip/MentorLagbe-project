@@ -50,6 +50,7 @@ async function recordPaidCheckoutSession(session, eventCreatedAt = null) {
   const paidAt = eventCreatedAt || (
     session.created ? new Date(session.created * 1000) : new Date()
   );
+  const invoiceId = getStripeId(session.invoice);
 
   await syncSubscriptionPlan({
     userId,
@@ -59,8 +60,12 @@ async function recordPaidCheckoutSession(session, eventCreatedAt = null) {
     updatedAt: paidAt,
   });
 
+  const selector = invoiceId
+    ? { $or: [{ stripeSessionId: session.id }, { stripeInvoiceId: invoiceId }] }
+    : { stripeSessionId: session.id };
+
   await Payment.updateOne(
-    { stripeSessionId: session.id },
+    selector,
     {
       $set: {
         userEmail: user.email,
@@ -70,12 +75,80 @@ async function recordPaidCheckoutSession(session, eventCreatedAt = null) {
         amount: (session.amount_total || 0) / 100,
         currency: session.currency,
         transactionId: getStripeId(session.payment_intent),
-        stripeSessionId: session.id,
+        stripeInvoiceId: invoiceId || undefined,
         stripeCustomerId: getStripeId(session.customer),
         stripeSubscriptionId: getStripeId(session.subscription),
         paymentStatus: 'paid',
         paidAt,
       },
+      $setOnInsert: { stripeSessionId: session.id },
+    },
+    { upsert: true },
+  );
+}
+
+async function recordPaidInvoice(invoice, eventCreatedAt) {
+  if (invoice.status !== 'paid' || !invoice.id) return;
+
+  const subscriptionDetails =
+    invoice.parent?.subscription_details || invoice.subscription_details || {};
+  const subscriptionId =
+    getStripeId(invoice.subscription) ||
+    getStripeId(subscriptionDetails.subscription) ||
+    getStripeId(invoice.lines?.data?.[0]?.subscription);
+
+  if (!subscriptionId) return;
+
+  const metadata = subscriptionDetails.metadata || invoice.metadata || {};
+  let user = metadata.userId ? await getPlatformUser(metadata.userId) : null;
+
+  if (!user) {
+    user = await User.findOne({
+      recordType: 'user',
+      stripeSubscriptionId: subscriptionId,
+    });
+  }
+  if (!user) return;
+
+  const customerId = getStripeId(invoice.customer);
+  const paymentIntentId = getStripeId(invoice.payment_intent);
+  const paidAt = invoice.status_transitions?.paid_at
+    ? new Date(invoice.status_transitions.paid_at * 1000)
+    : eventCreatedAt;
+
+  await syncSubscriptionPlan({
+    userId: user.id,
+    subscriptionId,
+    customerId,
+    status: 'active',
+    updatedAt: eventCreatedAt || paidAt,
+  });
+
+  const selector = {
+    $or: [
+      { stripeInvoiceId: invoice.id },
+      ...(paymentIntentId ? [{ transactionId: paymentIntentId }] : []),
+    ],
+  };
+
+  await Payment.updateOne(
+    selector,
+    {
+      $set: {
+        stripeInvoiceId: invoice.id,
+        userEmail: user.email,
+        userName: user.name,
+        userRole: metadata.role || user.role,
+        planName: 'Pro',
+        amount: (invoice.amount_paid || 0) / 100,
+        currency: invoice.currency,
+        transactionId: paymentIntentId,
+        stripeCustomerId: customerId,
+        stripeSubscriptionId: subscriptionId,
+        paymentStatus: 'paid',
+        paidAt,
+      },
+      $setOnInsert: { stripeSessionId: 'invoice:' + invoice.id },
     },
     { upsert: true },
   );
@@ -110,6 +183,13 @@ export const stripeWebhookHandler = async (req, res) => {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
         await recordPaidCheckoutSession(
+          event.data.object,
+          new Date(event.created * 1000),
+        );
+        break;
+
+      case 'invoice.paid':
+        await recordPaidInvoice(
           event.data.object,
           new Date(event.created * 1000),
         );

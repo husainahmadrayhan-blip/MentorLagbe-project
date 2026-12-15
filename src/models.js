@@ -78,6 +78,7 @@ const paymentSchema = new Schema({
   currency: String,
   transactionId: String,
   stripeSessionId: { type: String, unique: true },
+  stripeInvoiceId: { type: String, unique: true, sparse: true },
   stripeCustomerId: String,
   stripeSubscriptionId: String,
   paymentStatus: String,
