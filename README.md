@@ -2,21 +2,25 @@
 
 Express and MongoDB API for the MentorLagbe Smart Tuition & Mentorship Platform.
 
-- **Live API URL:** Not deployed yet.
-- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth, Stripe Checkout, ImgBB.
+- **Live API URL:** Pending Vercel preview and production verification.
+- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth (client auth), Stripe Checkout, ImgBB.
 - **Required MongoDB collections:** exactly four — users, tuitions, applications, payments.
 - **Authentication storage:** BetterAuth user and credential-account records, sessions, verification data, and rate-limit counters are stored within the users collection. They do not create separate MongoDB collections.
 - **User document marker:** platform user records use recordType: user; BetterAuth credential and KV records use separate internal record markers.
 - **Admin email:** ADMIN_EMAIL in server/.env (default admin@mentorlagbe.local).
 - **Admin password:** configured locally using ADMIN_PASSWORD and never committed to Git.
 
-## Run
+## Run locally
 
-Copy .env.example to .env and set MongoDB URI, JWT secret, internal auth secret, Stripe and ImgBB credentials. Run npm install, then npm run seed to create the sample tuition records. Run the client npm run seed:admin command to create the BetterAuth admin identity. Start the API with npm run dev.
+Copy .env.example to .env and set MongoDB URI, JWT secret, internal auth secret, Stripe and ImgBB credentials. Run npm install, then npm run seed to create the sample tuition records. Run the client seed:admin command to create the BetterAuth admin identity. Start the API with npm run dev.
+
+## Deploy on Vercel
+
+The Express app is default-exported from src/index.js for Vercel Functions. The same file retains app.listen for local development. Set MONGODB_URI, JWT_SECRET, INTERNAL_AUTH_SECRET, and CLIENT_URL in the Vercel project. Set CLIENT_URL to the deployed client origin(s), comma separated. Set STRIPE_SECRET_KEY and IMGBB_API_KEY after obtaining real account keys.
 
 ## Four-collection migration
 
-Before applying the migration, make a backup of the database. The migration script defaults to a dry run:
+The migration script defaults to a dry run:
 
 ```bash
 npm run migrate:four-collections:check
@@ -40,4 +44,4 @@ The script creates a local backup outside the repository, merges existing Better
 - /api/payments: Stripe Checkout and session verification
 - /api/profile, /api/upload/image, /api/dashboard/me
 
-Main packages: express, mongoose, mongodb, better-auth (client), jsonwebtoken, bcryptjs, stripe, cors, dotenv.
+Main packages: express, mongoose, mongodb, jsonwebtoken, bcryptjs, stripe, cors, dotenv.
