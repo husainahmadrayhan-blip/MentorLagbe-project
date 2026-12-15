@@ -27,6 +27,10 @@ const userSchema = new Schema({
   phone: String,
   bio: String,
   plan: { type: String, enum: ['free', 'pro'], default: 'free' },
+  stripeCustomerId: String,
+  stripeSubscriptionId: String,
+  stripeSubscriptionStatus: String,
+  stripeSubscriptionStatusUpdatedAt: Date,
   bookmarks: { type: [String], default: [] },
   createdAt: { type: Date, default: Date.now },
 });
@@ -74,6 +78,8 @@ const paymentSchema = new Schema({
   currency: String,
   transactionId: String,
   stripeSessionId: { type: String, unique: true },
+  stripeCustomerId: String,
+  stripeSubscriptionId: String,
   paymentStatus: String,
   paidAt: Date,
 });
