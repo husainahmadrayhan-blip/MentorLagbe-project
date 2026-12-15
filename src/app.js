@@ -6,7 +6,7 @@ import tuitions from './routes/tuitions.js';
 import applications from './routes/applications.js';
 import tutor from './routes/tutor.js';
 import admin from './routes/admin.js';
-import payments from './routes/payments.js';
+import payments, { stripeWebhookHandler } from './routes/payments.js';
 import profile from './routes/profile.js';
 
 const app = express();
@@ -32,8 +32,6 @@ app.use(cors({
     .filter(Boolean),
   credentials: true,
 }));
-app.use(express.json({ limit: '8mb' }));
-
 // Vercel Functions are stateless between invocations. Reuse Mongoose's
 // process-level connection when warm; connect before every API route otherwise.
 app.use(async (req, res, next) => {
@@ -45,6 +43,16 @@ app.use(async (req, res, next) => {
     res.status(503).json({ message: 'Database connection unavailable' });
   }
 });
+
+// Stripe signature verification requires the untouched request body.
+// This route must be registered before express.json() consumes the stream.
+app.post(
+  '/api/payments/webhook',
+  express.raw({ type: 'application/json', limit: '2mb' }),
+  stripeWebhookHandler,
+);
+
+app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/health', (_, res) => res.json({
   ok: true,
