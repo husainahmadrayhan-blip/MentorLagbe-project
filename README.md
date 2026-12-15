@@ -2,46 +2,48 @@
 
 Express and MongoDB API for the MentorLagbe Smart Tuition & Mentorship Platform.
 
-- **Live API URL:** Pending Vercel preview and production verification.
-- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth (client auth), Stripe Checkout, ImgBB.
-- **Required MongoDB collections:** exactly four — users, tuitions, applications, payments.
-- **Authentication storage:** BetterAuth user and credential-account records, sessions, verification data, and rate-limit counters are stored within the users collection. They do not create separate MongoDB collections.
-- **User document marker:** platform user records use recordType: user; BetterAuth credential and KV records use separate internal record markers.
-- **Admin email:** ADMIN_EMAIL in server/.env (default admin@mentorlagbe.local).
-- **Admin password:** configured locally using ADMIN_PASSWORD and never committed to Git.
+- **Frontend:** https://mentorlagbe-client.vercel.app
+- **Server repository:** https://github.com/husainahmadrayhan-blip/MentorLagbe-project
+- **Client repository:** https://github.com/husainahmadrayhan-blip/booknook-client
+- **API deployment:** Configure and verify the production API URL in the Vercel project settings.
+- **Stack:** Node.js, Express, Mongoose/MongoDB, JWT role middleware, BetterAuth (client authentication), Stripe Checkout, ImgBB.
+
+## Database architecture — exactly four collections
+
+The application uses exactly these four MongoDB collections:
+
+1. `users` — platform users and BetterAuth user/account/KV records
+2. `tuitions` — tuition listings, moderation state, and embedded reviews
+3. `applications` — student applications and tutor decisions
+4. `payments` — Stripe subscription transactions
+
+BetterAuth credential-account documents and secondary-storage records share the `users` collection. Database-backed sessions and verification records are disabled; they do not create separate collections. Platform user documents are identified by `recordType: "user"`.
+
+## Admin account
+
+- **Admin email:** configured by `ADMIN_EMAIL` (default: `admin@mentorlagbe.local`)
+- **Admin password:** set locally using `ADMIN_PASSWORD`; never commit or publish the password. Share evaluator credentials privately through the assignment submission process.
 
 ## Run locally
 
-Copy .env.example to .env and set MongoDB URI, JWT secret, internal auth secret, Stripe and ImgBB credentials. Run npm install, then npm run seed to create the sample tuition records. Run the client seed:admin command to create the BetterAuth admin identity. Start the API with npm run dev.
+1. Copy `.env.example` to `.env` and configure MongoDB, JWT, internal auth, Stripe, ImgBB, and admin settings.
+2. Use the same MongoDB URI and `INTERNAL_AUTH_SECRET` in the client and server environment files.
+3. Run `npm install`, then `npm run seed` to populate the sample approved tuition listings.
+4. Start the API with `npm run dev` (port 5000).
+5. Start the frontend from `client/` on port 3600 and run `npm run seed:admin` to provision the BetterAuth admin identity.
 
-## Deploy on Vercel
+## Deployment
 
-The Express app is default-exported from src/index.js for Vercel Functions. The same file retains app.listen for local development. Set MONGODB_URI, JWT_SECRET, INTERNAL_AUTH_SECRET, and CLIENT_URL in the Vercel project. Set CLIENT_URL to the deployed client origin(s), comma separated. Set STRIPE_SECRET_KEY and IMGBB_API_KEY after obtaining real account keys.
-
-## Four-collection migration
-
-The migration script defaults to a dry run:
-
-```bash
-npm run migrate:four-collections:check
-```
-
-Apply only after reviewing the counts and ensuring that no email-verification process is pending:
-
-```bash
-npm run migrate:four-collections
-```
-
-The script creates a local backup outside the repository, merges existing BetterAuth users and credentials into users, invalidates existing sessions (users sign in again), and removes the four legacy auth collections. It does not drop tuition, application, payment, or unknown collections.
+The Express app is exported from `src/index.js` for Vercel Functions and also supports local `app.listen` development. Configure `MONGODB_URI`, `JWT_SECRET`, `INTERNAL_AUTH_SECRET`, `CLIENT_URL`, `STRIPE_SECRET_KEY`, and `IMGBB_API_KEY` in the server deployment environment. Set `CLIENT_URL` to the deployed frontend origin.
 
 ## API routes
 
-- /api/auth: sign-up, sign-in, BetterAuth JWT exchange
-- /api/tuitions: browse, details, tutor post
-- /api/applications, /api/student, /api/reviews
-- /api/tutor: own listings and applicants
-- /api/admin: stats, users, approval and payments
-- /api/payments: Stripe Checkout and session verification
-- /api/profile, /api/upload/image, /api/dashboard/me
+- `/api/auth` — sign-up, sign-in, BetterAuth JWT exchange
+- `/api/tuitions` — browse, search/filter, details, tutor posting
+- `/api/applications`, `/api/student`, `/api/reviews`
+- `/api/tutor` — tutor listings and applicant management
+- `/api/admin` — statistics, user roles, tuition approval, payments
+- `/api/payments` — Stripe Checkout and session verification
+- `/api/profile`, `/api/upload/image`, `/api/dashboard/me`
 
-Main packages: express, mongoose, mongodb, jsonwebtoken, bcryptjs, stripe, cors, dotenv.
+Main packages: `express`, `mongoose`, `mongodb`, `jsonwebtoken`, `bcryptjs`, `stripe`, `cors`, `dotenv`.
