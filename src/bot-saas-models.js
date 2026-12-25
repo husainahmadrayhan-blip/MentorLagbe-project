@@ -43,7 +43,7 @@ const botPackageSchema = new Schema({
 
 const botUserPriceSchema = new Schema({
   userId: { type: String, required: true, index: true },
-  packageId: { type: Schema.Types.ObjectId, required: true, index: true },
+  packageId: { type: Schema.Types.ObjectId, ref: 'BotPackage', required: true, index: true },
   price: { type: Number, min: 0 },
   discountType: { type: String, enum: ['none', 'fixed', 'percent'], default: 'none' },
   discountValue: { type: Number, min: 0, default: 0 },
