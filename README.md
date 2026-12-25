@@ -46,3 +46,12 @@ The script creates a local backup outside the repository, merges existing Better
 - /api/profile, /api/upload/image, /api/dashboard/me
 
 Main packages: express, mongoose, mongodb, jsonwebtoken, bcryptjs, stripe, cors, dotenv.
+
+## Wallet data model (phase 1)
+
+- Platform users carry `walletBalancePaisa`, `walletCurrency` (BDT), and `walletUpdatedAt`. Amounts use integer paisa; 100 paisa = 1 BDT.
+- Wallet ledger entries are immutable documents marked `recordType: wallet_ledger` in the existing `payments` collection. This preserves the four-collection database constraint.
+- Ledger records include user, credit/debit direction, amount, reason, service/job references, idempotency key, and before/after balances.
+- A unique partial index protects ledger idempotency keys. The Admin payments list excludes wallet ledger and future billing-hold records.
+- Run `npm run test:wallet-models` for schema-only tests (no database connection).
+- `npm run wallet:migrate-fields` is a read-only dry run. Apply local data only with `-- --apply`; remote MongoDB writes additionally require `-- --apply --confirm-remote`. Review the target database before applying.

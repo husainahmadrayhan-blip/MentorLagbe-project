@@ -8,7 +8,9 @@
     "start": "node src/index.js",
     "seed": "node src/seed.js",
     "migrate:four-collections:check": "node src/migrate-four-collections.js",
-    "migrate:four-collections": "node src/migrate-four-collections.js --apply"
+    "migrate:four-collections": "node src/migrate-four-collections.js --apply",
+    "test:wallet-models": "node scripts/test-wallet-models.js",
+    "wallet:migrate-fields": "node scripts/migrate-wallet-fields.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

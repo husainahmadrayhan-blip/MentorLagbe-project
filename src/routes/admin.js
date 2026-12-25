@@ -63,7 +63,10 @@ router.patch('/tuitions/:id/review', verifyToken, verifyAdmin, async (q, r) => {
 });
 
 router.get('/payments', verifyToken, verifyAdmin, async (q, r) => {
-  r.json(await Payment.find().sort({ paidAt: -1 }));
+  const visiblePayments = await Payment.find({
+    recordType: { $nin: ['wallet_ledger', 'billing_hold'] },
+  }).sort({ paidAt: -1 });
+  r.json(visiblePayments);
 });
 
 export default router;
