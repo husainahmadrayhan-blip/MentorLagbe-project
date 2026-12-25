@@ -7,12 +7,56 @@ function required(name) {
   return value;
 }
 
-async function request(path, { method = 'POST', body, token = true } = {}) {
-  const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
-  if (token) {
-    headers.Authorization = 'Bearer ' + await getToken();
-    headers['x-app-key'] = required('BKASH_APP_KEY');
+async function tokenRequest(path, payload) {
+  const appKey = required('BKASH_APP_KEY');
+  const response = await fetch(API_BASE + path, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      username: required('BKASH_USERNAME'),
+      password: required('BKASH_PASSWORD'),
+      'x-app-key': appKey,
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(30000),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.id_token) throw new Error(data.statusMessage || 'bKash token request failed');
+  tokenState = {
+    idToken: data.id_token,
+    refreshToken: data.refresh_token || tokenState.refreshToken,
+    expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000,
+  };
+  return tokenState.idToken;
+}
+
+async function getToken() {
+  if (tokenState.idToken && Date.now() < tokenState.expiresAt - 60000) return tokenState.idToken;
+  if (tokenState.refreshToken) {
+    try {
+      return await tokenRequest('/tokenized/checkout/token/refresh', {
+        app_key: required('BKASH_APP_KEY'),
+        app_secret: required('BKASH_APP_SECRET'),
+        refresh_token: tokenState.refreshToken,
+      });
+    } catch {
+      tokenState = { idToken: '', refreshToken: '', expiresAt: 0 };
+    }
   }
+  return tokenRequest('/tokenized/checkout/token/grant', {
+    app_key: required('BKASH_APP_KEY'),
+    app_secret: required('BKASH_APP_SECRET'),
+  });
+}
+
+async function request(path, { method = 'POST', body } = {}) {
+  const headers = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer ' + await getToken(),
+    'x-app-key': required('BKASH_APP_KEY'),
+  };
   const response = await fetch(API_BASE + path, {
     method,
     headers,
@@ -20,65 +64,10 @@ async function request(path, { method = 'POST', body, token = true } = {}) {
     signal: AbortSignal.timeout(30000),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.statusCode && !['0000', '000'].includes(String(data.statusCode))) {
-    const error = new Error(data.statusMessage || data.message || 'bKash API request failed');
-    error.status = response.status;
-    error.bkash = data;
-    throw error;
+  if (!response.ok || (data.statusCode && !['0000', '000'].includes(String(data.statusCode)))) {
+    throw new Error(data.statusMessage || data.message || 'bKash API request failed');
   }
   return data;
-}
-
-async function getToken() {
-  if (tokenState.idToken && Date.now() < tokenState.expiresAt - 60000) return tokenState.idToken;
-  const appKey = required('BKASH_APP_KEY');
-  const appSecret = required('BKASH_APP_SECRET');
-  const username = required('BKASH_USERNAME');
-  const password = required('BKASH_PASSWORD');
-
-  let data;
-  if (tokenState.refreshToken) {
-    try {
-      const response = await fetch(API_BASE + '/tokenized/checkout/token/refresh', {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          username,
-          password,
-          'x-app-key': appKey,
-        },
-        body: JSON.stringify({ app_key: appKey, app_secret: appSecret, refresh_token: tokenState.refreshToken }),
-        signal: AbortSignal.timeout(30000),
-      });
-      data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.id_token) throw new Error('Token refresh failed');
-    } catch {
-      tokenState = { idToken: '', refreshToken: '', expiresAt: 0 };
-    }
-  }
-  if (!tokenState.idToken || Date.now() >= tokenState.expiresAt - 60000) {
-    const response = await fetch(API_BASE + '/tokenized/checkout/token/grant', {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        username,
-        password,
-        'x-app-key': appKey,
-      },
-      body: JSON.stringify({ app_key: appKey, app_secret: appSecret }),
-      signal: AbortSignal.timeout(30000),
-    });
-    data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.id_token) throw new Error(data.statusMessage || 'Unable to obtain bKash token');
-  }
-  tokenState = {
-    idToken: data.id_token,
-    refreshToken: data.refresh_token || tokenState.refreshToken,
-    expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000,
-  };
-  return tokenState.idToken;
 }
 
 export const bkash = {
