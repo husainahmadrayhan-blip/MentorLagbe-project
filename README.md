@@ -59,3 +59,18 @@ Configure these values in the API deployment environment (never in the client):
 - `BKASH_STUDENT_AMOUNT_BDT` and `BKASH_TUTOR_AMOUNT_BDT` (merchant-approved BDT prices)
 
 Do not enable live transactions until bKash has approved the merchant API integration and issued production credentials. Sandbox checkout is a one-time payment; it does not implement automatic monthly recurring billing. Recurring billing requires the separately approved bKash Agreement/tokenized recurring flow and explicit customer consent.
+
+
+## Bot SaaS admin foundation
+
+The Bot SaaS admin API is isolated from existing Student/Tutor records and routes. All endpoints below require an existing JWT with the `admin` role.
+
+- `GET /api/admin/bot/overview` — Bot SaaS account/service/package counts.
+- `GET /api/admin/bot/users?page=1&limit=25` — platform users with Bot access state.
+- `PATCH /api/admin/bot/users/:id/review` — approve or reject Bot access; JSON: `{"decision":"approved"|"rejected","note":"optional"}`.
+- `PATCH /api/admin/bot/users/:id/disable` — disable/enable Bot access; JSON: `{"disabled":true|false}`.
+- `GET|POST /api/admin/bot/services` and `PATCH /api/admin/bot/services/:id` — manage service catalogue and default price/limit.
+- `GET|POST /api/admin/bot/packages` and `PATCH /api/admin/bot/packages/:id` — manage packages, duration and per-service limits.
+- `GET|PUT /api/admin/bot/users/:id/pricing` — read or set a user-specific package price/discount.
+
+This is the backend foundation only. The separate web client still needs the Admin UI screens, and the next backend phases must add customer-facing package checkout, verified payment-to-subscription activation, WhatsApp linking, usage reservation/commit/release, and authenticated private connections to the Bot/React/Make services. Do not expose service ports or server secrets to browser code. Existing MentorLagbe Student/Tutor account and payment flows remain unchanged.
