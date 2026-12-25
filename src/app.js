@@ -8,6 +8,7 @@ import tutor from './routes/tutor.js';
 import admin from './routes/admin.js';
 import botAdmin from './routes/bot-admin.js';
 import botSelfService from './routes/bot-self-service.js';
+import botSubscriptions from './routes/bot-subscriptions.js';
 import payments from './routes/payments.js';
 import manualPayments from './routes/manual-payments.js';
 import profile from './routes/profile.js';
@@ -37,8 +38,6 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '8mb' }));
 
-// Vercel Functions are stateless between invocations. Reuse Mongoose's
-// process-level connection when warm; connect before every API route otherwise.
 app.use(async (req, res, next) => {
   try {
     await ensureDatabaseConnection();
@@ -64,6 +63,7 @@ app.use('/api/tutor', tutor);
 app.use('/api/admin', admin);
 app.use('/api/admin/bot', botAdmin);
 app.use('/api/bot', botSelfService);
+app.use('/api/bot/subscription', botSubscriptions);
 app.use('/api/payments', payments);
 app.use('/api/manual-payments', manualPayments);
 app.use('/api/profile', profile);
