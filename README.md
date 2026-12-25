@@ -46,3 +46,16 @@ The script creates a local backup outside the repository, merges existing Better
 - /api/profile, /api/upload/image, /api/dashboard/me
 
 Main packages: express, mongoose, mongodb, jsonwebtoken, bcryptjs, stripe, cors, dotenv.
+
+
+## bKash Tokenized Checkout
+
+The Pro pricing page uses the bKash checkout endpoint at `POST /api/payments/bkash/checkout`. The backend creates an invoice, redirects to the bKash-hosted checkout, executes the payment on the callback, and verifies status server-side before activating the Pro plan. Admin-only search and refund endpoints are also available.
+
+Configure these values in the API deployment environment (never in the client):
+- `BKASH_BASE_URL` (sandbox default: `https://tokenized.sandbox.bka.sh/v1.2.0-beta`; use the exact URL supplied by bKash for production)
+- `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`
+- `BKASH_API_PUBLIC_URL` (public API origin, e.g. `https://mentorlagbe-api-husainahmadrayhan.vercel.app`)
+- `BKASH_STUDENT_AMOUNT_BDT` and `BKASH_TUTOR_AMOUNT_BDT` (merchant-approved BDT prices)
+
+Do not enable live transactions until bKash has approved the merchant API integration and issued production credentials. Sandbox checkout is a one-time payment; it does not implement automatic monthly recurring billing. Recurring billing requires the separately approved bKash Agreement/tokenized recurring flow and explicit customer consent.
