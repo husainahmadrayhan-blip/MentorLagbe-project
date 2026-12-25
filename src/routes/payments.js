@@ -26,8 +26,16 @@ async function completeBkashPayment(paymentID) {
     throw new Error('bKash payment is not completed');
   }
 
-  const payment = await Payment.findOne({ stripeSessionId: paymentKey(paymentID) });
+  const payment = await Payment.findOne({ stripeSessionId: paymentKey(paymentID), paymentProvider: 'bkash' });
   if (!payment) throw new Error('Payment record not found');
+  if (result.paymentID && String(result.paymentID) !== String(paymentID)) throw new Error('bKash payment ID mismatch');
+  if (result.amount && Math.abs(Number(result.amount) - Number(payment.amount)) > 0.001) {
+    throw new Error('bKash payment amount mismatch');
+  }
+  if (result.currency && String(result.currency).toUpperCase() !== 'BDT') throw new Error('Unexpected payment currency');
+  if (result.merchantInvoiceNumber && result.merchantInvoiceNumber !== payment.merchantInvoiceNumber) {
+    throw new Error('bKash invoice mismatch');
+  }
   if (payment.paymentStatus !== 'paid') {
     const user = await getPlatformUser(payment.userId);
     if (!user) throw new Error('Payment user not found');
