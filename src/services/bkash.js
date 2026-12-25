@@ -11,7 +11,6 @@ async function request(path, { method = 'POST', body, token = true } = {}) {
   const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
   if (token) {
     headers.Authorization = 'Bearer ' + await getToken();
-    headers['X- app-key'] = required('BKASH_APP_KEY');
     headers['x-app-key'] = required('BKASH_APP_KEY');
   }
   const response = await fetch(API_BASE + path, {
