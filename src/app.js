@@ -7,6 +7,7 @@ import applications from './routes/applications.js';
 import tutor from './routes/tutor.js';
 import admin from './routes/admin.js';
 import payments from './routes/payments.js';
+import manualPayments from './routes/manual-payments.js';
 import profile from './routes/profile.js';
 
 const app = express();
@@ -60,6 +61,7 @@ app.use('/api/reviews', applications);
 app.use('/api/tutor', tutor);
 app.use('/api/admin', admin);
 app.use('/api/payments', payments);
+app.use('/api/manual-payments', manualPayments);
 app.use('/api/profile', profile);
 app.use('/api/dashboard', profile);
 app.use('/api/upload', profile);
